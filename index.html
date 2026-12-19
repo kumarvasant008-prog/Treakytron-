@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS</title><style>
+body{margin:0;background:#050a0c;color:#aef3fb;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh}
+.core{width:150px;height:150px;border-radius:50%;border:3px solid #2ad4e8;box-shadow:0 0 30px #2ad4e8;margin:24px;position:relative;animation:spin 8s linear infinite}
+.core:after{content:"";position:absolute;inset:30px;border-radius:50%;border:2px dashed #8feaf5}
+.core.busy{animation-duration:1.5s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#log{flex:1;width:92%;max-width:600px;overflow:auto;font-size:15px}
+.m{margin:8px 0;padding:8px 12px;border-radius:10px;border:1px solid #1d5b66}
+.u{text-align:right;color:#7fd9e8}
+#bar{display:flex;gap:6px;width:92%;max-width:600px;margin:10px}
+input{flex:1;min-width:0;background:#07262b;color:#fff;border:1px solid #2ad4e8;border-radius:8px;padding:10px}
+button{background:#082830;color:#aef3fb;border:1px solid #4fd7e8;border-radius:8px;padding:10px 12px}
+</style></head><body>
+<div class="core" id="core"></div><h2>JARVIS</h2>
+<div id="log"></div>
+<div id="bar"><input id="t" placeholder="Type here..."><button id="s">Send</button><button id="mic">🎤</button><button id="k">🔑</button></div>
+<script>
+let key=localStorage.getItem("gk");
+function getKey(){key=prompt("Paste your Gemini API key");if(key)localStorage.setItem("gk",key)}
+if(!key)getKey();
+const log=document.getElementById("log"),core=document.getElementById("core"),t=document.getElementById("t");
+let hist=[];
+const SYS="நீ ஜார்விஸ், வசந்த்தின் personal assistant. தமிழில் நண்பன் மாதிரி பேசு. வசந்த் சொல்வதை கேள், அவர் உணர்வுகளை புரிந்துகொள். ஆனால் அவர் தவறு சொன்னால் தவறு என்று நேர்மையாக சொல். பதில்கள் சுருக்கமாக இருக்கட்டும்.";
+function add(x,c){const d=document.createElement("div");d.className="m "+c;d.textContent=x;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function speak(x){const u=new SpeechSynthesisUtterance(x);u.lang="ta-IN";speechSynthesis.cancel();speechSynthesis.speak(u)}
+async function ask(q){
+ if(!q)return;add(q,"u");hist.push({role:"user",parts:[{text:q}]});core.classList.add("busy");
+ try{
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key="+key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:SYS}]},contents:hist})});
+  const j=await r.json();
+  const a=j.candidates[0].content.parts[0].text;
+  hist.push({role:"model",parts:[{text:a}]});add(a,"j");speak(a);
+ }catch(e){add("Error: API key அல்லது internet-ஐ check பண்ணுங்க","j")}
+ core.classList.remove("busy")}
+document.getElementById("s").onclick=()=>{ask(t.value);t.value=""};
+t.onkeydown=e=>{if(e.key==="Enter"){ask(t.value);t.value=""}};
+document.getElementById("k").onclick=getKey;
+document.getElementById("mic").onclick=()=>{
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){add("இந்த browser-ல mic வேலை செய்யாது, Chrome use பண்ணுங்க","j");return}
+ const r=new R();r.lang="ta-IN";r.onresult=e=>ask(e.results[0][0].transcript);r.start()};
+</script></body></html>
