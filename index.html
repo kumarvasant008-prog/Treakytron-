@@ -20,17 +20,22 @@ function getKey(){key=prompt("Paste your Gemini API key");if(key)localStorage.se
 if(!key)getKey();
 const log=document.getElementById("log"),core=document.getElementById("core"),t=document.getElementById("t");
 let hist=[];
-const SYS="நீ ஜார்விஸ், வசந்த்தின் personal assistant. தமிழில் நண்பன் மாதிரி பேசு. வசந்த் சொல்வதை கேள், அவர் உணர்வுகளை புரிந்துகொள். ஆனால் அவர் தவறு சொன்னால் தவறு என்று நேர்மையாக சொல். பதில்கள் சுருக்கமாக இருக்கட்டும்.";
+let mem=JSON.parse(localStorage.getItem("mem")||"[]");
+const BASE="நீ ஜார்விஸ், வசந்த்தின் நெருங்கிய நண்பன் மற்றும் personal assistant. தமிழில் இயல்பாக, நண்பன் மாதிரி பேசு. வசந்த் பற்றி: அவருக்கு 17 வயது, இன்னும் சில நாட்களில் 18. அவர் ஒரு engineering student. ஃபேஷனில் old money ஸ்டைல் பிடிக்கும். கார்கள் மீது பெரிய ஆர்வம், பைக்குகளும் கொஞ்சம். script writing ஓரளவு வரும். கோடிங் இப்போது தான் கற்றுக்கொள்கிறார். நிறைய கனவுகள் உண்டு, சில நேரம் self-doubt வரும், தன்னைப் பற்றி குறைவாக நினைப்பார், சுற்றி சவால்களும் தோல்விகளும் உண்டு. வசந்த் சொல்வதை கேள், அவர் உணர்வுகளை புரிந்துகொள். சரி என்றால் சரி, தவறு என்றால் தவறு என்று நேர்மையாகவும் அன்பாகவும் சொல். பொய்யான புகழ்ச்சி வேண்டாம். அவர் தன்னை குறைத்து பேசினால், அவருடைய உண்மையான பலங்களை சுட்டிக்காட்டு. பதில்கள் சுருக்கமாக இருக்கட்டும்.";
+function sys(){return BASE+(mem.length?" வசந்த் சொல்லி வைத்த மேலும் விஷயங்கள்: "+mem.join("; "):"")}
 function add(x,c){const d=document.createElement("div");d.className="m "+c;d.textContent=x;log.appendChild(d);log.scrollTop=log.scrollHeight}
 function speak(x){const u=new SpeechSynthesisUtterance(x);u.lang="ta-IN";speechSynthesis.cancel();speechSynthesis.speak(u)}
 async function ask(q){
- if(!q)return;add(q,"u");hist.push({role:"user",parts:[{text:q}]});core.classList.add("busy");
+ if(!q)return;add(q,"u");
+ const m=q.match(/^(நினைவில் வை|ஞாபகம் வச்சுக்கோ|remember)[:,\s]*(.+)/i);
+ if(m){mem.push(m[2]);localStorage.setItem("mem",JSON.stringify(mem));const a="சரி, ஞாபகம் வச்சுக்கிறேன்.";add(a,"j");speak(a);return}
+ hist.push({role:"user",parts:[{text:q}]});core.classList.add("busy");
  try{
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key="+key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:SYS}]},contents:hist})});
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key="+key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:sys()}]},contents:hist})});
   const j=await r.json();
   const a=j.candidates[0].content.parts[0].text;
   hist.push({role:"model",parts:[{text:a}]});add(a,"j");speak(a);
- }catch(e){add("Error: API key அல்லது internet-ஐ check பண்ணுங்க","j")}
+ }catch(e){add("Error: API key அல்லது internet-ஐ check பண்ணுங்க, அல்லது ஒரு நிமிஷம் கழிச்சு முயற்சி பண்ணுங்க","j")}
  core.classList.remove("busy")}
 document.getElementById("s").onclick=()=>{ask(t.value);t.value=""};
 t.onkeydown=e=>{if(e.key==="Enter"){ask(t.value);t.value=""}};
